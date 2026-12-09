@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Blep.Core/Blep.Core.csproj" Id="e8bd0763-a9fc-4804-a6c9-a2d2212b0f13" />
+  <Project Path="BlepTheGreat/Blep.App.csproj" />
+</Solution>
