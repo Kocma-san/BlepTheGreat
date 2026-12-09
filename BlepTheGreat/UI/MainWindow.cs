@@ -6,8 +6,13 @@ using Brutal.ImGuiApi.FreeType;
 using Brutal.NativeFileDialogApi;
 using Brutal.Numerics;
 using Brutal.OpenGlApi;
+using Brutal.StbApi;
+using Ico.Reader;
 using Serilog;
+using StbImageSharp;
 using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.InteropServices;
 namespace Blep.App.UI;
 
 internal class Meow
@@ -38,13 +43,10 @@ internal class Meow
         }
         catch (Exception ex)
         {
+            DebugConsole.SetOpen(true);
             Log.Fatal(ex, "Unhandled critical error:");
-
-            while (!Window.ShouldClose)
-            {
-                Glfw.PollEvents();
-                Window.SwapBuffers();
-            }
+            Console.WriteLine("\n\nPress enter to continue....");
+            Console.ReadLine();
         }
         finally
         {
@@ -80,6 +82,7 @@ internal class Meow
         {
             Title = "BlepTheGreat",
             Size = new int2(420, 400),
+            
         });
 
         if (Window is null)
@@ -88,9 +91,22 @@ internal class Meow
         }
 
         ChangeWindowSize();
+        SetWindowIcon(Window);
 
         Window.MakeContextCurrent();
         Glfw.SwapInterval(1);
+    }
+
+    private unsafe void SetWindowIcon(GlfwWindow window)
+    {
+        using Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Blep.App.favicon-3.png") ?? throw new Exception("Icon resource not found!");
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        byte[] pngData = memory.ToArray();
+
+        using var icon = Stb.LoadFromMemory(pngData, desiredChannels: 4);
+        var glfwImage = new GlfwImage { Width = icon.Width, Height =  icon.Height, Pixels = icon.Data};
+        window.SetIcon(1, glfwImage);
     }
 
     private void InitializeKeybinds()
@@ -177,6 +193,10 @@ internal class Meow
                     //{
                     //    SaveCurrentSettings();
                     //}
+                    if (ImGui.MenuItem("Throw an error"u8))
+                    {
+                        throw new Exception("test error");
+                    }
                     if (ImGui.MenuItem("Load Settings"u8))
                     {
                         Settings = LauncherStorage.Load();
