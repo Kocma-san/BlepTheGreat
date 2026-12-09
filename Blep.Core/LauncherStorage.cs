@@ -62,8 +62,9 @@ public static class LauncherStorage
 
 public class LauncherSettings
 {
-    public bool CloseLauncherAfterGameStart { get; set; }
-    public bool LauncherDebugMode { get; set; }
+    public bool CloseLauncherAfterGameStart { get; set; } = false;
+    public bool LauncherDebugMode { get; set; } = false;
+    public bool BiggerFont { get; set; } = false;
 }
 
 public class Profile

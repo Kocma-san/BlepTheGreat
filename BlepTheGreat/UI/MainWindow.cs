@@ -55,6 +55,17 @@ internal class Meow
         }
     }
 
+    private void ChangeWindowSize()
+    {
+        if (Settings.AppSettings.BiggerFont)
+        {
+            Glfw.PInvoke.SetWindowSize(Window, 445, 415);
+        } else
+        {
+            Glfw.PInvoke.SetWindowSize(Window, 420, 400);
+        }        
+    }
+
     private void CreateWindow()
     {
         if (!Glfw.Init())
@@ -75,6 +86,8 @@ internal class Meow
         {
             throw new Exception("Error during window creation!");
         }
+
+        ChangeWindowSize();
 
         Window.MakeContextCurrent();
         Glfw.SwapInterval(1);
@@ -97,6 +110,7 @@ internal class Meow
         OpenGl.ClearColor(float4.Rgb(0.2f, 0.2f, 0.2f));
     }
 
+
     private void InitializeImGui()
     {
         ImGui.CreateContext();
@@ -108,6 +122,7 @@ internal class Meow
            "arial.ttf");
         var fonts = ImGui.GetIO().Fonts;
         fonts.SetFontLoader(ImGuiFreeType.GetFontLoader());
+
         fonts.AddFontFromFileTTF(fontPath, 14f);
 
         var style = ImGui.GetStyle();
@@ -127,7 +142,10 @@ internal class Meow
 
             ImGui.NewFrame();
             ImString.SharedStorage.Reset();
+            var fontSize = Settings.AppSettings.BiggerFont ? 16f : 14f;
+            ImGui.PushFont(null, fontSize);
             DrawUi();
+            ImGui.PopFont();
             ImGui.Render();
 
             OpenGl.Clear(GlClearBit.Color);
@@ -139,7 +157,7 @@ internal class Meow
     private void DrawUi()
     {
         var windowSize = Window.FramebufferSize;
-        ImGui.SetNextWindowSize(new float2(windowSize.X, windowSize.Y), ImGuiCond.FirstUseEver);
+        ImGui.SetNextWindowSize(new float2(windowSize.X, windowSize.Y), ImGuiCond.Always);
         ImGui.SetNextWindowPos(new float2(0f, 0f));
 
         var windowFlags = ImGuiWindowFlags.NoResize
@@ -187,6 +205,13 @@ internal class Meow
                         Settings.AppSettings.LauncherDebugMode = !launcherDebugMode;
                         SaveCurrentSettings();
                         DebugConsole.SetOpen(!launcherDebugMode);
+                    }
+                    bool biggerFont = Settings.AppSettings.BiggerFont;
+                    if (ImGui.MenuItem("Bigger font"u8, selected: biggerFont))
+                    {
+                        Settings.AppSettings.BiggerFont = !biggerFont;
+                        SaveCurrentSettings();
+                        ChangeWindowSize();
                     }
                     ImGui.EndMenu();
                 }
@@ -314,11 +339,14 @@ internal class Meow
                     {
                         Patcher.PatchAll(selectedProfile.GameDirectory, selectedProfile.PlayerName, selectedProfile.PlayerUID);
                     }
+                    ImGui.SameLine();
+                    if (ImGui.Button("UnPatch"u8))
+                    {
+                        Patcher.UnPatch(selectedProfile.GameDirectory);
+                    }
                 }
                 ImGui.Separator();
-                ImGui.BulletText("Патч позволяет входить в игру без купленной игры. Чтобы\n"u8 +
-                                 "откатить патч - удалите VintagestoryLib.dll в папке игры и\n"u8 +
-                                 "уберите \".orig\" из имени файла VintagestoryLib.dll.orig"u8);
+                ImGui.BulletText("Патч позволяет входить в игру без вводе корректных данных.\n"u8);
                 ImGui.BulletText("Патчить нужно только в двух случаях: если поменяли ник/uid\n"u8 +
                                  "или при первом запуске игры."u8);
                 ImGui.BulletText("При запуске просто нажмите Login, оставив поля пустыми.\n"u8 +

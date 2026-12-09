@@ -9,6 +9,27 @@ public static class Patcher
 {
     private static readonly ILogger _logger = Log.ForContext(typeof(Patcher));
 
+    public static void UnPatch(string path)
+    {
+        string dllPath = Path.Combine(path, "VintagestoryLib.dll");
+        string dllOrigPath = $"{dllPath}.orig";
+        string dllTempPath = $"{dllPath}.tmp";
+
+        if (!File.Exists(dllOrigPath))
+        {
+            _logger.Warning("File {1} not found. Probably game not patched yet!", dllOrigPath);
+            return;
+        }      
+
+        if (File.Exists(dllTempPath))
+        {
+            File.Delete(dllTempPath);
+        }
+
+        File.Replace(dllOrigPath, dllPath, null);
+        _logger.Information("Succesfully unpatched game!");
+    }
+
     public static void PatchAll(string path, string playerName, string playerUID)
     {
         string dllPath = Path.Combine(path, "VintagestoryLib.dll");
@@ -191,7 +212,6 @@ public static class Patcher
 
         var il = GetILProcessorForMethod(typeSessionManager, method);
 
-       
         var property = GetPropertyDefinition(typeClientSettings, "UserEmail");
         il.Emit(OpCodes.Ldarg_1);
         il.Emit(OpCodes.Call, property.SetMethod);
@@ -232,13 +252,14 @@ public static class Patcher
         il.Emit(OpCodes.Brfalse_S, afterIf);
 
         var actionOnLoginComplete = GetParameterByName(method, "OnLoginComplete");
-        if (actionOnLoginComplete.ParameterType is not GenericInstanceType typeActionOnLoginComplete || typeActionOnLoginComplete.GetElementType().FullName != "System.Action`4")
+        if (actionOnLoginComplete.ParameterType is not GenericInstanceType actionType || actionType.GetElementType().FullName != "System.Action`4")
             throw new Exception($"Unexpected type. Got: {actionOnLoginComplete.ParameterType.FullName}");
 
-        var actionInvokeMethod = GetMethodDefinition(typeActionOnLoginComplete.GetElementType().Resolve(), "Invoke");
-
-        var invokeReference = module.ImportReference(actionInvokeMethod);
-        invokeReference.DeclaringType = typeActionOnLoginComplete;
+        var actionInvoke = new MethodReference("Invoke", module.TypeSystem.Void, actionType) { HasThis = true };
+        foreach (var arg in actionType.ElementType.GenericParameters)
+        {
+            actionInvoke.Parameters.Add(new ParameterDefinition(arg));
+        }
 
         // OnLoginComplete(EnumAuthServerResponse.Good, "allGood", string.Empty, string.Empty);
         il.Emit(OpCodes.Ldarg, actionOnLoginComplete);
@@ -246,7 +267,7 @@ public static class Patcher
         il.Emit(OpCodes.Ldstr, "allGood");
         il.Emit(OpCodes.Ldstr, "");
         il.Emit(OpCodes.Ldstr, "");
-        il.Emit(OpCodes.Callvirt, invokeReference);
+        il.Emit(OpCodes.Callvirt, actionInvoke);
         il.Emit(OpCodes.Ret);
 
         il.Append(afterIf);
@@ -256,7 +277,7 @@ public static class Patcher
         il.Emit(OpCodes.Ldstr, "invalidcachedsessionkey");
         il.Emit(OpCodes.Ldstr, "");
         il.Emit(OpCodes.Ldstr, "");
-        il.Emit(OpCodes.Callvirt, invokeReference);
+        il.Emit(OpCodes.Callvirt, actionInvoke);
         il.Emit(OpCodes.Ret);
     }
 
@@ -267,19 +288,20 @@ public static class Patcher
         var il = GetILProcessorForMethod(typeSessionManager, method);
 
         var actionOnValidationComplete = GetParameterByName(method, "OnValidationComplete");
-        if (actionOnValidationComplete.ParameterType is not GenericInstanceType typeActionOnValidationComplete || typeActionOnValidationComplete.GetElementType().FullName != "System.Action`2")
+        if (actionOnValidationComplete.ParameterType is not GenericInstanceType actionType)
             throw new Exception($"Unexpected type. Got: {actionOnValidationComplete.ParameterType.FullName}");
 
-        var actionInvokeMethod = GetMethodDefinition(typeActionOnValidationComplete.GetElementType().Resolve(), "Invoke");
-
-        var invokeReference = module.ImportReference(actionInvokeMethod);
-        invokeReference.DeclaringType = typeActionOnValidationComplete;
+        var actionInvoke = new MethodReference("Invoke", module.TypeSystem.Void, actionType) { HasThis = true };
+        foreach (var arg in actionType.ElementType.GenericParameters)
+        {
+            actionInvoke.Parameters.Add(new ParameterDefinition(arg));
+        }
 
         // OnValidationComplete(EnumAuthServerResponse.Good, "");
         il.Emit(OpCodes.Ldarg, actionOnValidationComplete);
         il.Emit(OpCodes.Ldc_I4_0);
         il.Emit(OpCodes.Ldstr, "");
-        il.Emit(OpCodes.Callvirt, invokeReference);
+        il.Emit(OpCodes.Callvirt, actionInvoke);
         il.Emit(OpCodes.Ret);
     }
 
@@ -290,18 +312,19 @@ public static class Patcher
         var il = GetILProcessorForMethod(typeSessionManager, method);
 
         var actionOnValidationComplete = GetParameterByName(method, "OnValidationComplete");
-        if (actionOnValidationComplete.ParameterType is not GenericInstanceType typeActionOnValidationComplete || typeActionOnValidationComplete.GetElementType().FullName != "System.Action`1")
+        if (actionOnValidationComplete.ParameterType is not GenericInstanceType actionType)
             throw new Exception($"Unexpected type. Got: {actionOnValidationComplete.ParameterType.FullName}");
 
-        var actionInvokeMethod = GetMethodDefinition(typeActionOnValidationComplete.GetElementType().Resolve(), "Invoke");
-
-        var invokeReference = module.ImportReference(actionInvokeMethod);
-        invokeReference.DeclaringType = typeActionOnValidationComplete;
+        var actionInvoke = new MethodReference("Invoke", module.TypeSystem.Void, actionType) { HasThis = true };
+        foreach (var arg in actionType.ElementType.GenericParameters)
+        {
+            actionInvoke.Parameters.Add(new ParameterDefinition(arg));
+        }
 
         // OnValidationComplete(EnumAuthServerResponse.Good);
         il.Emit(OpCodes.Ldarg, actionOnValidationComplete);
         il.Emit(OpCodes.Ldc_I4_0);
-        il.Emit(OpCodes.Callvirt, invokeReference);
+        il.Emit(OpCodes.Callvirt, actionInvoke);
         il.Emit(OpCodes.Ret);
     }
 }
