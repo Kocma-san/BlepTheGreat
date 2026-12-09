@@ -12,6 +12,8 @@
 	  <PublishSingleFile>true</PublishSingleFile>
 	  <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
 	  <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+	  <ApplicationIcon>favicon.ico</ApplicationIcon>
+	  <AssemblyName>BlepTheGreat</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>
