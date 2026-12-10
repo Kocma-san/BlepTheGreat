@@ -11,6 +11,7 @@
 	  <SelfContained>true</SelfContained>
 	  <PublishSingleFile>true</PublishSingleFile>
 	  <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+	  <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
 	  <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
 	  <ApplicationIcon>favicon.ico</ApplicationIcon>
 	  <AssemblyName>BlepTheGreat</AssemblyName>

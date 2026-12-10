@@ -55,6 +55,7 @@ public static class Patcher
 
             using var resolver = new DefaultAssemblyResolver();
             resolver.AddSearchDirectory(path);
+            resolver.AddSearchDirectory(AppContext.BaseDirectory);            
 
             using (var assembly = AssemblyDefinition.ReadAssembly(dllOrigPath, new ReaderParameters { ReadWrite = false, InMemory = true, AssemblyResolver = resolver }))
             {
